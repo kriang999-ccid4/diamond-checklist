@@ -147,6 +147,25 @@
   .lk-opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
   .lk-opts .muted { width: 100%; font-size: 12px; }
   .lk-opts button { padding: 5px 10px; font-size: 13px; background: #fff; border: 1px solid #b8d6f3; text-align: left; max-width: 100%; }
+  .lk-type { margin-top: 4px; }
+  .lk-type button { font-size: 13.5px; padding: 7px 0; }
+  .tp { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 99px; color: #fff; background: var(--c, #8aa0bb); margin-right: 6px; vertical-align: 1px; }
+  .lk-sp { font-size: 13px; color: #2a5a93; margin-top: 2px; }
+  .lk-acts { display: flex; flex-direction: column; gap: 6px; flex: none; }
+  .lk-item .lk-edit { padding: 4px 10px; font-size: 12.5px; }
+  .lk-editing { background: #fff8e6; border-radius: 10px; padding: 10px; margin: 8px -6px 0; }
+  .lad-top { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .lad-top b { font-size: 34px; color: var(--navy); line-height: 1; }
+  .lad-track { height: 10px; border-radius: 99px; background: #e3eef9; overflow: hidden; margin: 10px 0 12px; }
+  .lad-track div { height: 100%; background: linear-gradient(90deg, #5bb8ff, #1a73d9); border-radius: 99px; transition: width .8s; }
+  .lad-types { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; text-align: center; }
+  .lad-types div { border-radius: 10px; padding: 8px 2px; background: #f4f8fd; border-top: 3px solid var(--c); }
+  .lad-types b { display: block; font-size: 20px; color: var(--ink); }
+  .lad-types span { font-size: 11.5px; color: var(--muted); }
+  .lad-row { display: grid; grid-template-columns: 54px 1fr; gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; }
+  .lad-row .d { color: var(--muted); font-size: 12.5px; padding-top: 2px; }
+  .lad-row a { color: var(--navy); }
+  @media (max-width: 420px) { .lad-types { grid-template-columns: repeat(3, 1fr); } }
   .lk-day { font-size: 13px; font-weight: 600; color: #3f6a9e; margin: 12px 0 2px; }
   .list .item { padding: 9px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
   .list .item:first-child { border-top: 0; }
@@ -350,15 +369,26 @@
         <div id="lk-list"><p class="muted" style="margin:0">วันนี้ยังไม่ได้บันทึกคลิป</p></div>
         <div class="lk-form" id="lk-form">
           <label class="f"><span>ลิงก์คลิป</span><input id="lk-url" type="url" inputmode="url" placeholder="วางลิงก์ YouTube / Facebook / LINE" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <label class="f" style="margin-top:8px"><span>ประเภท (แตะซ้ำเพื่อยกเลิก)</span></label>
+          <div class="seg lk-type" id="lk-type">
+            <button type="button" data-t="Leader">Leader</button>
+            <button type="button" data-t="Inspire">Inspire</button>
+            <button type="button" data-t="Q&amp;A">Q&amp;A</button>
+            <button type="button" data-t="Product">Product</button>
+          </div>
           <label class="f" style="margin-top:8px"><span>หัวข้อที่ฟัง</span><input id="lk-title" maxlength="200" placeholder="ใส่รูปแคปหรือลิงก์ YouTube แล้วแอปเติมชื่อให้"></label>
           <div class="lk-opts" id="lk-opts"></div>
+          <label class="f" style="margin-top:8px"><span>Speaker</span><input id="lk-speaker" list="lk-speakers" maxlength="100" placeholder="ชื่อผู้พูด (เคยใส่แล้วเลือกจากรายการได้)" autocomplete="off"></label>
+          <datalist id="lk-speakers"></datalist>
+          <div class="lk-opts" id="lk-sp-opts"></div>
           <div class="lk-shots" id="lk-shots"></div>
-          <div class="lk-btns">
+          <div class="lk-btns" id="lk-img-btns">
             <label class="filebtn">+ รูปแคปหน้าคลิป<input type="file" id="lk-file" accept="image/*" multiple></label>
             <button type="button" class="small ghost" id="lk-cap" style="display:none">แคปจากหน้าจอคอม</button>
           </div>
           <p class="muted" id="lk-hint" style="margin:8px 0 10px">มือถือ: แคปหน้าจอคลิปแล้วกดเลือกรูป แอปจะอ่านชื่อหัวข้อจากรูปให้ · คอม: แคปแล้วกด Ctrl+V วางได้เลย (สูงสุด 4 รูปต่อคลิป)</p>
           <button type="button" class="small" id="lk-save" style="background:var(--blue);color:#fff;width:100%;padding:11px">บันทึก Link a day</button>
+          <button type="button" class="small ghost" id="lk-cancel" style="display:none;width:100%;margin-top:8px">ยกเลิกการแก้ไข</button>
         </div>
         <div id="lk-hist" style="display:none"></div>
       </div>
@@ -422,6 +452,13 @@
       <div class="kpi"><div class="v" id="k-joins">0</div><div class="l">คนเข้าระบบ</div><div class="s" id="k-joins-s"></div></div>
       <div class="kpi"><div class="v" id="k-legs">0</div><div class="l">สายงานใหม่</div><div class="s" id="k-legs-s"></div></div>
       <div class="kpi"><div class="v" id="k-pct">0%</div><div class="l">ทำเช็กลิสต์</div><div class="s" id="k-pct-s"></div></div>
+    </div>
+    <div class="card" id="lad-card">
+      <div class="card-head"><h2>Link a day <small class="muted" id="lad-label"></small></h2><button type="button" class="small ghost" id="lad-more" style="display:none">ดูทั้งหมด</button></div>
+      <div class="lad-top"><b id="lad-days">0</b><span id="lad-sub" class="muted">วันที่ฟังเดือนนี้</span></div>
+      <div class="lad-track"><div id="lad-bar" style="width:0"></div></div>
+      <div class="lad-types" id="lad-types"></div>
+      <div id="lad-list" style="margin-top:10px"></div>
     </div>
     <div class="two">
       <div class="card" style="text-align:center">
@@ -1026,13 +1063,23 @@
     return !!(state.lkAuto && cur === state.lkAuto.val && (src === 'yt' || state.lkAuto.src === 'ocr'));
   }
   function setAutoTitle(v, src) { $('lk-title').value = v; state.lkAuto = { val: v, src: src }; }
+  function renderSpeakerOpts(list) {
+    var box = $('lk-sp-opts'), t = $('lk-title').value.trim(), sp = $('lk-speaker').value.trim();
+    list = (list || []).filter(function (o) { return o && o !== t && o !== sp && t.indexOf(o) < 0 && o.length <= 60; }).slice(0, 4);
+    box.innerHTML = list.length ? '<span class="muted">แตะข้อความจากรูปเพื่อใส่เป็น Speaker</span>' +
+      list.map(function (o) { return '<button type="button">' + esc(o) + '</button>'; }).join('') : '';
+    box.querySelectorAll('button').forEach(function (b, i) {
+      b.addEventListener('click', function () { $('lk-speaker').value = list[i]; renderSpeakerOpts(state.lkOpts); });
+    });
+  }
   function renderOpts(list) {
+    renderSpeakerOpts(list);
     var box = $('lk-opts'), cur = $('lk-title').value.trim();
     list = (list || []).filter(function (o) { return o && o !== cur; });
     box.innerHTML = list.length ? '<span class="muted">ชื่อไม่ตรง? กดเลือกข้อความอื่นจากรูป หรือพิมพ์แก้ในช่องได้เลย</span>' +
       list.map(function (o) { return '<button type="button">' + esc(o) + '</button>'; }).join('') : '';
     box.querySelectorAll('button').forEach(function (b, i) {
-      b.addEventListener('click', function () { $('lk-title').value = list[i]; state.lkAuto = null; renderOpts(state.lkOpts); $('lk-title').focus(); });
+      b.addEventListener('click', function () { $('lk-title').value = list[i]; state.lkAuto = null; renderOpts(state.lkOpts); });
     });
   }
   var lkOcrSeq = 0;
@@ -1073,6 +1120,8 @@
       box.appendChild(d);
     });
   }
+  var TYPE_COL = { Leader: '#1a73d9', Inspire: '#8b5cf6', 'Q&A': '#f59e0b', Product: '#16a34a', 'ไม่ระบุ': '#8aa0bb' };
+  function typePill(t) { return t ? '<span class="tp" style="--c:' + (TYPE_COL[t] || '#8aa0bb') + '">' + esc(t) + '</span>' : ''; }
   function linkItem(x, canDel) {
     var u = safeUrl(x.url), title = x.title || (u ? 'คลิปไม่มีหัวข้อ' : 'รูปแคป');
     var th = (x.files || []).map(function (fid, i) {
@@ -1080,12 +1129,14 @@
       return '<a href="' + driveView(fid) + '" target="_blank" rel="noopener" title="เปิดรูปเต็มใน Google Drive">' +
         (t ? '<img alt="" loading="lazy" src="' + esc(t) + '">' : '<span class="noimg">เปิดรูป</span>') + '</a>';
     }).join('');
-    return '<div class="lk-item"><div class="lk-body"><div class="lk-t">' +
+    return '<div class="lk-item"><div class="lk-body"><div class="lk-t">' + typePill(x.type) +
       (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(title) + '</a>' : esc(title)) + '</div>' +
+      (x.speaker ? '<div class="lk-sp">Speaker: ' + esc(x.speaker) + '</div>' : '') +
       (u ? '<div class="lk-u">' + esc(u.replace(/^https?:\/\/(www\.)?/i, '')) + '</div>' : '') +
       (x.at ? '<div class="lk-u">บันทึก ' + esc(x.at) + ' น.</div>' : '') +
       (th ? '<div class="lk-thumbs">' + th + '</div>' : '') + '</div>' +
-      (canDel ? '<button type="button" class="lk-del" data-id="' + esc(x.id) + '">ลบ</button>' : '') + '</div>';
+      '<div class="lk-acts"><button type="button" class="small ghost lk-edit" data-id="' + esc(x.id) + '">แก้ไข</button>' +
+      (canDel ? '<button type="button" class="lk-del" data-id="' + esc(x.id) + '">ลบ</button>' : '') + '</div></div>';
   }
   function renderLinks(list) {
     state.lkLinks = list || [];
@@ -1098,17 +1149,73 @@
       state.tasks.filter(function (t) { return /link\s*a\s*day/i.test(t.text); })[0];
     return t ? t.key : '';
   }
+  state.lkType = ''; state.lkEdit = null; state.lkHistList = [];
+  function setType(t) {
+    state.lkType = t || '';
+    $('lk-type').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.t === state.lkType); });
+  }
+  $('lk-type').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    setType(state.lkType === b.dataset.t ? '' : b.dataset.t);
+  });
+  function fillSpeakers(list) {
+    $('lk-speakers').innerHTML = (list || []).map(function (n) { return '<option value="' + esc(n) + '">'; }).join('');
+  }
+  function resetLinkForm() {
+    $('lk-url').value = ''; $('lk-title').value = ''; $('lk-speaker').value = ''; setType('');
+    state.lkImgs = []; renderShots();
+    state.lkAuto = null; state.lkOpts = []; lkOcrSeq++; renderOpts([]);
+    state.lkEdit = null;
+    $('lk-form').classList.remove('lk-editing');
+    $('lk-img-btns').style.display = ''; $('lk-hint').style.display = ''; $('lk-shots').style.display = '';
+    $('lk-cancel').style.display = 'none'; $('lk-save').textContent = 'บันทึก Link a day';
+  }
+  function startEdit(id) {
+    var x = state.lkLinks.concat(state.lkHistList).filter(function (l) { return l.id === id; })[0];
+    if (!x) return;
+    resetLinkForm();
+    state.lkEdit = x;
+    $('lk-url').value = x.url || ''; $('lk-title').value = x.title || ''; $('lk-speaker').value = x.speaker || ''; setType(x.type);
+    $('lk-form').classList.add('lk-editing');
+    $('lk-img-btns').style.display = 'none'; $('lk-hint').style.display = 'none'; $('lk-shots').style.display = 'none';
+    $('lk-cancel').style.display = ''; $('lk-save').textContent = 'บันทึกการแก้ไข (' + thaiDate(x.date) + ')';
+    $('lk-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  $('lk-cancel').addEventListener('click', resetLinkForm);
+  ['lk-list', 'lk-hist'].forEach(function (id) {
+    $(id).addEventListener('click', function (e) { var b = e.target.closest('.lk-edit'); if (b) startEdit(b.dataset.id); });
+  });
+  function saveEdit() {
+    var x = state.lkEdit, url = $('lk-url').value.trim();
+    if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+    var btn = $('lk-save'), label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'กำลังบันทึก…';
+    api({ action: 'updateLink', id: x.id, url: url, title: $('lk-title').value.trim(), speaker: $('lk-speaker').value.trim(), type: state.lkType })
+      .then(function (j) {
+        resetLinkForm();
+        if (x.date === state.date) renderLinks(j.links);
+        if (state.lkHist) loadLinkHistory();
+        state.dash = null; toast('แก้ไขแล้ว');
+      })
+      .catch(function (e) {
+        if (/ไม่รู้จักคำสั่ง/.test(e.message)) e = new Error('หลังบ้านยังเป็นเวอร์ชันเก่า (วาง Code.gs ใหม่แล้ว Deploy New version)');
+        btn.textContent = label; toast(e.message);
+      })
+      .then(function () { btn.disabled = false; });
+  }
   function saveLink() {
+    if (state.lkEdit) return saveEdit();
     var url = $('lk-url').value.trim(), title = $('lk-title').value.trim();
     if (state.lkImgs.some(function (i) { return !i.thumb; })) { toast('รอย่อรูปสักครู่'); return; }
     if (!url && !title && !state.lkImgs.length) { toast('ใส่ลิงก์ หัวข้อ หรือรูปแคปก่อน'); $('lk-url').focus(); return; }
     if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
     var btn = $('lk-save'), date = state.date;
     btn.disabled = true; btn.textContent = state.lkImgs.length ? 'กำลังอัปโหลดรูป…' : 'กำลังบันทึก…';
-    api({ action: 'addLink', date: date, url: url, title: title, imgs: state.lkImgs.map(function (i) { return { full: i.full, thumb: i.thumb }; }) })
+    api({ action: 'addLink', date: date, url: url, title: title, type: state.lkType, speaker: $('lk-speaker').value.trim(), imgs: state.lkImgs.map(function (i) { return { full: i.full, thumb: i.thumb }; }) })
       .then(function (j) {
-        $('lk-url').value = ''; $('lk-title').value = ''; state.lkImgs = []; renderShots();
-        state.lkAuto = null; state.lkOpts = []; lkOcrSeq++; renderOpts([]);
+        var sp = $('lk-speaker').value.trim();
+        if (sp && !Array.prototype.some.call($('lk-speakers').options, function (o) { return o.value === sp; })) $('lk-speakers').insertAdjacentHTML('afterbegin', '<option value="' + esc(sp) + '">');
+        resetLinkForm(); state.dash = null;
         if (date !== state.date) { toast('บันทึก Link a day ของ' + thaiDate(date) + 'แล้ว'); return; }
         renderLinks(j.links);
         var k = linkTaskKey();
@@ -1122,16 +1229,18 @@
         if (/ไม่รู้จักคำสั่ง/.test(e.message)) e = new Error('หลังบ้านยังเป็นเวอร์ชันเก่า (อัปเดต Code.gs v5 แล้ว Deploy New version)');
         toast(e.message);
       })
-      .then(function () { btn.disabled = false; btn.textContent = 'บันทึก Link a day'; });
+      .then(function () { btn.disabled = false; if (!state.lkEdit) btn.textContent = 'บันทึก Link a day'; });
   }
   function loadLinkHistory() {
     var box = $('lk-hist');
     box.innerHTML = '<p class="muted">กำลังโหลด…</p>';
     api({ action: 'linkHistory', n: 30 }).then(function (j) {
+      state.lkHistList = [];
       if (!j.links.length) { box.innerHTML = '<p class="muted">ยังไม่มีบันทึก</p>'; return; }
       var html = '', cur = '';
       j.links.forEach(function (x) {
         if (x.date !== cur) { cur = x.date; html += '<div class="lk-day">' + esc(thaiDate(x.date)) + '</div>'; }
+        state.lkHistList.push(x);
         html += linkItem(x, false);
       });
       box.innerHTML = '<p class="muted" style="margin:10px 0 0">30 คลิปล่าสุด · ทั้งหมดอยู่ในชีต "Link a day"</p>' + html;
@@ -1225,7 +1334,7 @@
     api({ action: 'load', date: state.date }).then(function (j) {
       if (seq !== state.loadSeq) return; // ผู้ใช้เปลี่ยนวันไปแล้ว
       state.tasks = (j.tasks && j.tasks.length) ? j.tasks : defaultTasks(state.date);
-      fillDay(j.day); renderProspects(j.prospects); renderEvents(j.events); renderGoal(j.goal); syncProfile(j.profile); renderLinks(j.links || []);
+      fillDay(j.day); renderProspects(j.prospects); renderEvents(j.events); renderGoal(j.goal); syncProfile(j.profile); renderLinks(j.links || []); fillSpeakers(j.speakers);
       $('stat-streak').textContent = j.streak ? 'ทำได้ดีติดกัน ' + j.streak + ' วัน' : '';
       $('saved-at').textContent = '';
       if ($('v-dash').classList.contains('on')) loadDash();
@@ -1304,7 +1413,34 @@
     renderGauges(d);
     renderPie(d);
     renderCmp(d);
+    renderLad(d.linkaday);
   }
+
+  // ---------- Link a day ใน Dashboard (เดือนของวันที่เลือก) ----------
+  state.ladAll = false;
+  function renderLad(L) {
+    $('lad-card').style.display = L ? '' : 'none';
+    if (!L) return;
+    state.lad = L;
+    $('lad-label').textContent = '· ' + L.label;
+    $('lad-days').textContent = L.days;
+    var base = L.elapsed || L.dim;
+    $('lad-sub').textContent = 'วันที่ฟัง จาก ' + base + ' วัน' + (L.elapsed && L.elapsed < L.dim ? 'ที่ผ่านมาของเดือน' : 'ของเดือน') + ' · รวม ' + L.clips + ' คลิป';
+    $('lad-bar').style.width = Math.min(100, Math.round(L.days / Math.max(1, base) * 100)) + '%';
+    $('lad-types').innerHTML = ['Leader', 'Inspire', 'Q&A', 'Product', 'ไม่ระบุ'].map(function (t) {
+      return '<div style="--c:' + TYPE_COL[t] + '"><b>' + (L.byType[t] || 0) + '</b><span>' + esc(t) + '</span></div>';
+    }).join('');
+    var items = L.items || [], show = state.ladAll ? items : items.slice(0, 8);
+    $('lad-list').innerHTML = items.length ? show.map(function (x) {
+      var p = parts(x.date), u = safeUrl(x.url), title = x.title || (u ? 'คลิปไม่มีหัวข้อ' : 'รูปแคป');
+      return '<div class="lad-row"><div class="d">' + p.d + ' ' + MON[p.m - 1] + '</div><div>' + typePill(x.type) +
+        (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(title) + '</a>' : esc(title)) +
+        (x.speaker ? '<div class="lk-sp">Speaker: ' + esc(x.speaker) + '</div>' : '') + '</div></div>';
+    }).join('') : '<p class="muted" style="margin:0">เดือนนี้ยังไม่มีบันทึก Link a day</p>';
+    $('lad-more').style.display = items.length > 8 ? '' : 'none';
+    $('lad-more').textContent = state.ladAll ? 'ย่อ' : 'ดูทั้งหมด ' + items.length;
+  }
+  $('lad-more').addEventListener('click', function () { state.ladAll = !state.ladAll; renderLad(state.lad); });
 
   var MFULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   function shortLabel(label, period) {
