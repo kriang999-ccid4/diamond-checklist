@@ -144,6 +144,9 @@
   .lk-shots .shot button { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; padding: 0; border-radius: 50%; background: #10284acc; color: #fff; font-size: 12px; line-height: 22px; }
   .lk-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
   .lk-drop { outline: 2px dashed #5bb8ff; outline-offset: 4px; border-radius: 10px; }
+  .lk-opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .lk-opts .muted { width: 100%; font-size: 12px; }
+  .lk-opts button { padding: 5px 10px; font-size: 13px; background: #fff; border: 1px solid #b8d6f3; text-align: left; max-width: 100%; }
   .lk-day { font-size: 13px; font-weight: 600; color: #3f6a9e; margin: 12px 0 2px; }
   .list .item { padding: 9px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
   .list .item:first-child { border-top: 0; }
@@ -347,13 +350,14 @@
         <div id="lk-list"><p class="muted" style="margin:0">วันนี้ยังไม่ได้บันทึกคลิป</p></div>
         <div class="lk-form" id="lk-form">
           <label class="f"><span>ลิงก์คลิป</span><input id="lk-url" type="url" inputmode="url" placeholder="วางลิงก์ YouTube / Facebook / LINE" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-          <label class="f" style="margin-top:8px"><span>หัวข้อที่ฟัง</span><input id="lk-title" maxlength="200" placeholder="ลิงก์ YouTube เว้นว่างได้ แอปดึงชื่อคลิปให้"></label>
+          <label class="f" style="margin-top:8px"><span>หัวข้อที่ฟัง</span><input id="lk-title" maxlength="200" placeholder="ใส่รูปแคปหรือลิงก์ YouTube แล้วแอปเติมชื่อให้"></label>
+          <div class="lk-opts" id="lk-opts"></div>
           <div class="lk-shots" id="lk-shots"></div>
           <div class="lk-btns">
             <label class="filebtn">+ รูปแคปหน้าคลิป<input type="file" id="lk-file" accept="image/*" multiple></label>
             <button type="button" class="small ghost" id="lk-cap" style="display:none">แคปจากหน้าจอคอม</button>
           </div>
-          <p class="muted" id="lk-hint" style="margin:8px 0 10px">มือถือ: แคปหน้าจอคลิปแล้วกดเลือกรูป · คอม: แคปแล้วกด Ctrl+V วางได้เลย (สูงสุด 4 รูปต่อคลิป)</p>
+          <p class="muted" id="lk-hint" style="margin:8px 0 10px">มือถือ: แคปหน้าจอคลิปแล้วกดเลือกรูป แอปจะอ่านชื่อหัวข้อจากรูปให้ · คอม: แคปแล้วกด Ctrl+V วางได้เลย (สูงสุด 4 รูปต่อคลิป)</p>
           <button type="button" class="small" id="lk-save" style="background:var(--blue);color:#fff;width:100%;padding:11px">บันทึก Link a day</button>
         </div>
         <div id="lk-hist" style="display:none"></div>
@@ -993,7 +997,7 @@
 
   // ---------- Link a day ----------
   var LK_MAX = 4;
-  state.lkImgs = []; state.lkLinks = []; state.lkHist = false;
+  state.lkImgs = []; state.lkLinks = []; state.lkHist = false; state.lkOpts = [];
   function driveView(id) { return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view'; }
   function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
   function isYouTube(u) { return /^https?:\/\/([a-z0-9-]+\.)*(youtube\.com|youtu\.be)\//i.test(u || ''); }
@@ -1014,13 +1018,46 @@
   function fileToUrl(file) {
     return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { rej(new Error('อ่านไฟล์ไม่ได้')); }; fr.readAsDataURL(file); });
   }
+  var TITLE_PH = 'ใส่รูปแคปหรือลิงก์ YouTube แล้วแอปเติมชื่อให้';
+  state.lkAuto = null; // { val, src: 'ocr' | 'yt' } ชื่อที่แอปเติมให้ ผู้ใช้พิมพ์ทับเมื่อไหร่แอปจะไม่แตะอีก
+  function canAuto(src) {
+    var cur = $('lk-title').value.trim();
+    if (!cur) return true;
+    return !!(state.lkAuto && cur === state.lkAuto.val && (src === 'yt' || state.lkAuto.src === 'ocr'));
+  }
+  function setAutoTitle(v, src) { $('lk-title').value = v; state.lkAuto = { val: v, src: src }; }
+  function renderOpts(list) {
+    var box = $('lk-opts'), cur = $('lk-title').value.trim();
+    list = (list || []).filter(function (o) { return o && o !== cur; });
+    box.innerHTML = list.length ? '<span class="muted">ชื่อไม่ตรง? กดเลือกข้อความอื่นจากรูป หรือพิมพ์แก้ในช่องได้เลย</span>' +
+      list.map(function (o) { return '<button type="button">' + esc(o) + '</button>'; }).join('') : '';
+    box.querySelectorAll('button').forEach(function (b, i) {
+      b.addEventListener('click', function () { $('lk-title').value = list[i]; state.lkAuto = null; renderOpts(state.lkOpts); $('lk-title').focus(); });
+    });
+  }
+  var lkOcrSeq = 0;
+  function readTitleFromShot(full) {
+    if (!cfg().url || !canAuto('ocr')) return;
+    var seq = ++lkOcrSeq;
+    $('lk-title').placeholder = 'กำลังอ่านชื่อหัวข้อจากรูป…';
+    api({ action: 'ocrTitle', img: full }).then(function (j) {
+      if (seq !== lkOcrSeq) return;
+      state.lkOpts = j.options || [];
+      if (j.title && canAuto('ocr')) { setAutoTitle(j.title, 'ocr'); toast('ใส่ชื่อหัวข้อจากรูปให้แล้ว แก้ได้ถ้าไม่ตรง'); }
+      else if (!j.title && !$('lk-title').value.trim()) toast('อ่านชื่อจากรูปไม่ออก พิมพ์หัวข้อเองได้เลย');
+      renderOpts(state.lkOpts);
+    }).catch(function (e) {
+      if (/ไม่รู้จักคำสั่ง/.test(e.message)) return toast('อ่านชื่อจากรูปไม่ได้: หลังบ้านยังเป็นเวอร์ชันเก่า (วาง Code.gs ใหม่แล้ว Deploy New version)');
+      toast('อ่านชื่อจากรูปไม่ได้: ' + e.message);
+    }).then(function () { if (seq === lkOcrSeq) $('lk-title').placeholder = TITLE_PH; });
+  }
   function addShot(src) {
     if (state.lkImgs.length >= LK_MAX) { toast('ใส่ได้สูงสุด ' + LK_MAX + ' รูปต่อคลิป'); return Promise.resolve(); }
     var item = { full: '', thumb: '' }; state.lkImgs.push(item);
     return shrink(src, 1600, 0.82).then(function (full) {
       item.full = full;
       return shrink(full, 320, 0.62).then(function (t) { return t.length > 40000 ? shrink(full, 220, 0.5) : t; });
-    }).then(function (t) { item.thumb = t; renderShots(); })
+    }).then(function (t) { item.thumb = t; renderShots(); if (state.lkImgs[0] === item) readTitleFromShot(item.full); })
       .catch(function (e) { state.lkImgs.splice(state.lkImgs.indexOf(item), 1); renderShots(); toast(e.message); });
   }
   function renderShots() {
@@ -1029,7 +1066,10 @@
       var d = document.createElement('div'); d.className = 'shot';
       d.innerHTML = it.thumb ? '<img alt="รูปแคปที่ ' + (i + 1) + '" src="' + it.thumb + '"><button type="button" aria-label="เอารูปออก">✕</button>' : '<div class="noimg">กำลังย่อ…</div>';
       var b = d.querySelector('button');
-      if (b) b.addEventListener('click', function () { state.lkImgs.splice(i, 1); renderShots(); });
+      if (b) b.addEventListener('click', function () {
+        state.lkImgs.splice(i, 1); renderShots();
+        if (!state.lkImgs.length) { lkOcrSeq++; state.lkOpts = []; renderOpts([]); if (state.lkAuto && state.lkAuto.src === 'ocr' && $('lk-title').value.trim() === state.lkAuto.val) { $('lk-title').value = ''; state.lkAuto = null; } }
+      });
       box.appendChild(d);
     });
   }
@@ -1068,6 +1108,7 @@
     api({ action: 'addLink', date: date, url: url, title: title, imgs: state.lkImgs.map(function (i) { return { full: i.full, thumb: i.thumb }; }) })
       .then(function (j) {
         $('lk-url').value = ''; $('lk-title').value = ''; state.lkImgs = []; renderShots();
+        state.lkAuto = null; state.lkOpts = []; lkOcrSeq++; renderOpts([]);
         if (date !== state.date) { toast('บันทึก Link a day ของ' + thaiDate(date) + 'แล้ว'); return; }
         renderLinks(j.links);
         var k = linkTaskKey();
@@ -1145,12 +1186,12 @@
   var lkTitleSeq = 0;
   function fetchTitle() {
     var u = $('lk-url').value.trim();
-    if (!isYouTube(u) || $('lk-title').value.trim() || !cfg().url) return;
+    if (!isYouTube(u) || !canAuto('yt') || !cfg().url) return;
     var seq = ++lkTitleSeq;
     $('lk-title').placeholder = 'กำลังดึงชื่อคลิป…';
     api({ action: 'clipTitle', url: u }).then(function (j) {
-      if (seq === lkTitleSeq && j.title && !$('lk-title').value.trim() && $('lk-url').value.trim() === u) $('lk-title').value = j.title;
-    }).catch(function () { }).then(function () { $('lk-title').placeholder = 'ลิงก์ YouTube เว้นว่างได้ แอปดึงชื่อคลิปให้'; });
+      if (seq === lkTitleSeq && j.title && canAuto('yt') && $('lk-url').value.trim() === u) { setAutoTitle(j.title, 'yt'); renderOpts(state.lkOpts); }
+    }).catch(function () { }).then(function () { $('lk-title').placeholder = TITLE_PH; });
   }
   $('lk-url').addEventListener('change', fetchTitle);
   $('lk-url').addEventListener('paste', function () { setTimeout(fetchTitle, 50); });
