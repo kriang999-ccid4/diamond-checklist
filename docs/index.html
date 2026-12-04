@@ -558,11 +558,13 @@
     </div>
     <div class="card" id="plan-card">
       <h2 id="pl-title">ส่งแผนเดือนนี้ให้ Upline</h2>
-      <p class="muted" style="margin:0 0 6px">สร้างชีตแผนงานเรียงวันที่ 1 ถึงสิ้นเดือน ในไฟล์ "รายงานสำหรับ Upline" (Upline เปิดดูได้เลย) พร้อมลิงก์ PDF กดซ้ำได้ แผนจะอัปเดตเป็นล่าสุด</p>
-      <label class="pl-opt"><input type="checkbox" id="pl-amway" checked><span>แผนงานธุรกิจรายวัน<small>เป้าสัปดาห์ ร้านแก้วกาแฟ ฝึกเล่าแผน เดโม ซูม ประชุม ติดตามลูกค้า Link a day</small></span></label>
+      <p class="muted" style="margin:0 0 6px">สร้างชีตในไฟล์ "รายงานสำหรับ Upline" (Upline เปิดดูได้เลย) มีภาพรวมเวลาแยกหมวด 3S+1M · เป้าเทียบผลเดือนก่อน · โฟกัส · แผนรายวัน 1 ถึงสิ้นเดือน พร้อมลิงก์ PDF กดซ้ำได้ แผนจะอัปเดตเป็นล่าสุด</p>
+      <label class="pl-opt"><input type="checkbox" id="pl-amway" checked><span>แผนงานธุรกิจรายวัน<small>เป้าสัปดาห์ ร้านกาแฟ ฝึกเล่าแผน เดโม ซูม ประชุม ติดตามลูกค้า Link a day</small></span></label>
       <label class="pl-opt"><input type="checkbox" id="pl-events" checked><span>นัดหมาย อบรม วันสำคัญ วันหยุด วันเกิดทีม<small>ไม่รวมวันเกิด Prospect</small></span></label>
       <label class="pl-opt"><input type="checkbox" id="pl-detail"><span>แสดงรายละเอียดนัดหมาย<small>ปิดไว้ = ขึ้นแค่เวลา + "นัดหมาย" (รายละเอียดอาจมีชื่อลูกค้า)</small></span></label>
       <label class="pl-opt"><input type="checkbox" id="pl-busy"><span>แสดงช่วงเวลาที่ติดภารกิจอื่น<small>ขึ้นแค่เวลา + "ติดภารกิจ" ไม่บอกว่าทำอะไร ให้ Upline เห็นว่าว่างช่วงไหน</small></span></label>
+      <label class="f" style="margin-top:10px"><span>โฟกัสเดือนนี้ (เว้นว่าง = แอปเสนอจาก 3 ตัวเลขที่เดือนก่อนห่างเป้ามากที่สุด)</span><textarea id="pl-focus" rows="3" placeholder="1. นำเสนอแผนเองให้ได้ 3 ครั้ง/สัปดาห์&#10;2. ...&#10;3. ..."></textarea></label>
+      <label class="f" style="margin-top:8px"><span>อยากให้ Upline ช่วย (เว้นว่างได้)</span><textarea id="pl-help" rows="2" placeholder="ขอนำเสนอ 2 ต่อ 1 สัปดาห์ที่ 3 จำนวน 2 ครั้ง"></textarea></label>
       <button class="primary" type="button" id="pl-make" style="margin-top:10px">สร้างแผนเดือนนี้</button>
       <div id="pl-out" style="display:none">
         <div class="pl-links"><a id="pl-sheet" href="#" target="_blank" rel="noopener">เปิดชีต</a><a id="pl-pdf" href="#" target="_blank" rel="noopener">เปิด PDF</a></div>
@@ -690,7 +692,7 @@
     if (w >= 1 && w <= 5) {
       var tt = (w === 2 || w === 4);
       L.push(['body', tt ? 'อ่านหนังสือ 30 นาที' : 'ออกกำลังกาย 30 นาที', '05:30–06:00']);
-      L.push(['coffee', 'แก้วกาแฟ: คุยคนใหม่ 1 + ติดตามคนเก่า 1', '09:00–10:00 ลงรายชื่อทันที']);
+      L.push(['coffee', 'ร้านกาแฟ: คุยคนใหม่ 1 + ติดตามคนเก่า 1', '09:00–10:00 แก้วกาแฟ/รสนิยม/พันธุ์ไทย/The Blessing/MaeJo/Ameson · ลงรายชื่อทันที']);
       L.push(['meditate', 'นั่งสมาธิ 15 นาที', '10:45–11:00']);
       L.push(['clinic', tt ? 'ตัดคลิปความรู้คลินิก 1 คลิป' : 'ตัดคลิปตลกคลินิก 1 คลิป', tt ? '11:00–13:00' : '11:00–12:00']);
       L.push(['plan', 'ฝึกเขียน-เล่าแผน 1 ชม. + อัดคลิปตัวเอง', tt ? '13:30–14:30' : '12:45–13:45']);
@@ -951,10 +953,10 @@
   // ---------- ปฏิทินรายเดือน ----------
   var CAT = {
     holiday: ['วันหยุด', '#e0566b'], ev: ['นัด/อบรม', '#0d4ea6'], bd: ['วันเกิด', '#e8892b'], key: ['สำคัญ/เส้นตาย', '#1a73d9'],
-    amway: ['แอมเวย์', '#5bb8ff'], clinic: ['คลิปคลินิก', '#f0b35a'], cyber: ['ตำรวจไซเบอร์', '#9b7fd4'],
+    amway: ['แอมเวย์', '#5bb8ff'], clinic: ['คลิปคลินิก', '#f0b35a'], cyber: ['ตำรวจไซเบอร์', '#9b7fd4'], trainer: ['วิทยากรอบรม', '#1d9e75'],
     family: ['ลูก/ครอบครัว', '#5cbf6a'], self: ['ตัวเอง/งานบ้าน', '#b5c3d3'], note: ['บันทึกในตาราง', '#7c8ea6']
   };
-  var CAT_ORDER = ['holiday', 'ev', 'bd', 'key', 'amway', 'clinic', 'cyber', 'family', 'self', 'note'];
+  var CAT_ORDER = ['holiday', 'ev', 'bd', 'key', 'amway', 'clinic', 'cyber', 'trainer', 'family', 'self', 'note'];
   var THMON = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
   function catOf(it) {
     if (it.src === 'ev') return it.type.indexOf('วันเกิด') === 0 ? 'bd' : 'ev';
@@ -962,9 +964,10 @@
     if (it.kind === 'key') return 'key';
     var t = it.text;
     if (/คลินิก/.test(t)) return 'clinic';
+    if (/วิทยากร|บรรยาย/.test(t)) return 'trainer';
     if (/ไซเบอร์/.test(t)) return 'cyber';
     if (/ส่งลูก|รับลูก|อาหารเย็น|ครอบครัว/.test(t)) return 'family';
-    if (/แก้วกาแฟ|เล่าแผน|ซูม|ประชุม|ออนไลน์|เดโม|ทัก|โพสต์|คลิปสินค้า|สรุปสัปดาห์|อบรม|Achieve|ลูกค้า|แอมเวย์/.test(t)) return 'amway';
+    if (/Link a day|ร้านกาแฟ|คาเฟ่|แก้วกาแฟ|รสนิยม|พันธุ์ไทย|The Blessing|MaeJo|แม่โจ้|Ameson|นำเสนอแผน|เล่าแผน|ซูม|ประชุม|ออนไลน์|เดโม|ทัก|โพสต์|คลิปสินค้า|สรุปสัปดาห์|อบรม|Achieve|ลูกค้า|แอมเวย์/.test(t)) return 'amway';
     return it.kind === 'note' ? 'note' : 'self';
   }
   state.cal = null; state.calSel = null; state.calYM = null;
@@ -980,6 +983,9 @@
     $('pl-title').textContent = 'ส่งแผน' + THMON[ym.m - 1] + ' ' + (ym.y + 543) + ' ให้ Upline';
     $('pl-make').textContent = 'สร้างแผน' + THMON[ym.m - 1];
     if (!state.plan || state.plan.y !== ym.y || state.plan.m !== ym.m) $('pl-out').style.display = 'none';
+    var pk = ym.y + '-' + ('0' + ym.m).slice(-2);
+    $('pl-focus').value = store('dc_plan_focus_' + pk) || ''; $('pl-help').value = store('dc_plan_help_' + pk) || '';
+    $('pl-focus').dataset.k = pk;
     if (!state.cal || state.cal.y !== ym.y || state.cal.m !== ym.m) { state.cal = { y: ym.y, m: ym.m, days: null }; renderMonth(); }
     if (!cfg().url) return;
     var want = ym.y + '-' + ym.m;
@@ -1347,12 +1353,16 @@
     var v = store('dc_plan_' + k); if (v !== null && v !== undefined && v !== '') $('pl-' + k).checked = v === '1';
     $('pl-' + k).addEventListener('change', function (e) { store('dc_plan_' + k, e.target.checked ? '1' : '0'); });
   });
+  ['focus', 'help'].forEach(function (k) {
+    $('pl-' + k).addEventListener('input', function (e) { var pk = $('pl-focus').dataset.k; if (pk) store('dc_plan_' + k + '_' + pk, e.target.value || null); });
+  });
   $('pl-make').addEventListener('click', function () {
     var ym = state.calYM || ymOf(state.date), btn = $('pl-make'), label = btn.textContent;
     var opts = { amway: $('pl-amway').checked, events: $('pl-events').checked, detail: $('pl-detail').checked, busy: $('pl-busy').checked };
     if (!opts.amway && !opts.events && !opts.busy) { toast('เลือกอย่างน้อย 1 อย่าง'); return; }
     btn.disabled = true; btn.textContent = 'กำลังสร้างแผน…';
-    api({ action: 'sendPlan', y: ym.y, m: ym.m, opts: opts }).then(function (j) {
+    api({ action: 'sendPlan', y: ym.y, m: ym.m, opts: opts, focus: $('pl-focus').value, help: $('pl-help').value }).then(function (j) {
+      if (!$('pl-focus').value.trim() && j.focus) $('pl-focus').placeholder = j.focus;
       state.plan = { y: ym.y, m: ym.m, j: j };
       $('pl-sheet').href = j.url; $('pl-pdf').href = j.pdf; $('pl-out').style.display = '';
       toast('สร้างแผนแล้ว');
