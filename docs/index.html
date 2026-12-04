@@ -166,6 +166,11 @@
   .lad-row .d { color: var(--muted); font-size: 12.5px; padding-top: 2px; }
   .lad-row a { color: var(--navy); }
   @media (max-width: 420px) { .lad-types { grid-template-columns: repeat(3, 1fr); } }
+  .pl-opt { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; font-size: 14.5px; border-top: 1px solid var(--line); }
+  .pl-opt input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--blue); }
+  .pl-opt small { display: block; color: var(--muted); font-size: 12.5px; }
+  .pl-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 8px; }
+  .pl-links a { display: block; text-align: center; padding: 10px; border-radius: 10px; background: var(--sky-soft); color: var(--navy); font-weight: 600; text-decoration: none; }
   .lk-day { font-size: 13px; font-weight: 600; color: #3f6a9e; margin: 12px 0 2px; }
   .list .item { padding: 9px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
   .list .item:first-child { border-top: 0; }
@@ -550,6 +555,20 @@
       </div>
       <div class="cal-grid" id="m-grid"></div>
       <div class="cal-legend" id="m-legend"></div>
+    </div>
+    <div class="card" id="plan-card">
+      <h2 id="pl-title">ส่งแผนเดือนนี้ให้ Upline</h2>
+      <p class="muted" style="margin:0 0 6px">สร้างชีตแผนงานเรียงวันที่ 1 ถึงสิ้นเดือน ในไฟล์ "รายงานสำหรับ Upline" (Upline เปิดดูได้เลย) พร้อมลิงก์ PDF กดซ้ำได้ แผนจะอัปเดตเป็นล่าสุด</p>
+      <label class="pl-opt"><input type="checkbox" id="pl-amway" checked><span>แผนงานธุรกิจรายวัน<small>เป้าสัปดาห์ ร้านแก้วกาแฟ ฝึกเล่าแผน เดโม ซูม ประชุม ติดตามลูกค้า Link a day</small></span></label>
+      <label class="pl-opt"><input type="checkbox" id="pl-events" checked><span>นัดหมาย อบรม วันสำคัญ วันหยุด วันเกิดทีม<small>ไม่รวมวันเกิด Prospect</small></span></label>
+      <label class="pl-opt"><input type="checkbox" id="pl-detail"><span>แสดงรายละเอียดนัดหมาย<small>ปิดไว้ = ขึ้นแค่เวลา + "นัดหมาย" (รายละเอียดอาจมีชื่อลูกค้า)</small></span></label>
+      <label class="pl-opt"><input type="checkbox" id="pl-busy"><span>แสดงช่วงเวลาที่ติดภารกิจอื่น<small>ขึ้นแค่เวลา + "ติดภารกิจ" ไม่บอกว่าทำอะไร ให้ Upline เห็นว่าว่างช่วงไหน</small></span></label>
+      <button class="primary" type="button" id="pl-make" style="margin-top:10px">สร้างแผนเดือนนี้</button>
+      <div id="pl-out" style="display:none">
+        <div class="pl-links"><a id="pl-sheet" href="#" target="_blank" rel="noopener">เปิดชีต</a><a id="pl-pdf" href="#" target="_blank" rel="noopener">เปิด PDF</a></div>
+        <button type="button" id="pl-share" style="width:100%;font-weight:600">ส่งให้ Upline (LINE / คัดลอกข้อความ)</button>
+        <p class="muted" style="margin:8px 0 0">Upline ต้องได้รับแชร์ไฟล์ "รายงานสำหรับ Upline" แบบผู้มีสิทธิ์อ่านก่อน ถึงจะเปิดลิงก์ได้</p>
+      </div>
     </div>
     <div class="card">
       <div class="card-head">
@@ -958,6 +977,9 @@
       state.calSel = (t.y === ym.y && t.m === ym.m) ? bangkokToday() : ym.y + '-' + ('0' + ym.m).slice(-2) + '-01';
     }
     $('m-title').textContent = THMON[ym.m - 1] + ' ' + (ym.y + 543);
+    $('pl-title').textContent = 'ส่งแผน' + THMON[ym.m - 1] + ' ' + (ym.y + 543) + ' ให้ Upline';
+    $('pl-make').textContent = 'สร้างแผน' + THMON[ym.m - 1];
+    if (!state.plan || state.plan.y !== ym.y || state.plan.m !== ym.m) $('pl-out').style.display = 'none';
     if (!state.cal || state.cal.y !== ym.y || state.cal.m !== ym.m) { state.cal = { y: ym.y, m: ym.m, days: null }; renderMonth(); }
     if (!cfg().url) return;
     var want = ym.y + '-' + ym.m;
@@ -1317,6 +1339,36 @@
     $('lk-hist').style.display = state.lkHist ? '' : 'none';
     $('lk-hist-btn').textContent = state.lkHist ? 'ซ่อนย้อนหลัง' : 'ดูย้อนหลัง';
     if (state.lkHist) loadLinkHistory();
+  });
+
+  // ---------- ส่งแผนรายเดือนให้ Upline ----------
+  state.plan = null;
+  ['amway', 'events', 'detail', 'busy'].forEach(function (k) {
+    var v = store('dc_plan_' + k); if (v !== null && v !== undefined && v !== '') $('pl-' + k).checked = v === '1';
+    $('pl-' + k).addEventListener('change', function (e) { store('dc_plan_' + k, e.target.checked ? '1' : '0'); });
+  });
+  $('pl-make').addEventListener('click', function () {
+    var ym = state.calYM || ymOf(state.date), btn = $('pl-make'), label = btn.textContent;
+    var opts = { amway: $('pl-amway').checked, events: $('pl-events').checked, detail: $('pl-detail').checked, busy: $('pl-busy').checked };
+    if (!opts.amway && !opts.events && !opts.busy) { toast('เลือกอย่างน้อย 1 อย่าง'); return; }
+    btn.disabled = true; btn.textContent = 'กำลังสร้างแผน…';
+    api({ action: 'sendPlan', y: ym.y, m: ym.m, opts: opts }).then(function (j) {
+      state.plan = { y: ym.y, m: ym.m, j: j };
+      $('pl-sheet').href = j.url; $('pl-pdf').href = j.pdf; $('pl-out').style.display = '';
+      toast('สร้างแผนแล้ว');
+    }).catch(function (e) {
+      if (/ไม่รู้จักคำสั่ง/.test(e.message)) e = new Error('หลังบ้านยังเป็นเวอร์ชันเก่า (วาง Code.gs ใหม่แล้ว Deploy New version)');
+      toast(e.message);
+    }).then(function () { btn.disabled = false; btn.textContent = label; });
+  });
+  $('pl-share').addEventListener('click', function () {
+    if (!state.plan) return;
+    var j = state.plan.j;
+    var text = j.title + (j.who ? ' ของ ' + j.who : '') + '\nดูในชีต: ' + j.url + '\nPDF: ' + j.pdf;
+    if (navigator.share) { navigator.share({ title: j.title, text: text }).catch(function () { }); return; }
+    var done = function () { toast('คัดลอกข้อความแล้ว วางในแชท LINE ของ Upline ได้เลย'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { window.prompt('คัดลอกข้อความนี้', text); });
+    else window.prompt('คัดลอกข้อความนี้', text);
   });
 
   function load() {
