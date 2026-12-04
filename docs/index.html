@@ -127,6 +127,24 @@
   button:disabled { opacity: .6; }
   .check { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); margin-top: 10px; }
 
+  /* ---------- Link a day ---------- */
+  .lk-item { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); align-items: flex-start; }
+  .lk-item:first-child { border-top: 0; }
+  .lk-item .lk-body { flex: 1; min-width: 0; }
+  .lk-item .lk-t { font-weight: 500; line-height: 1.4; word-break: break-word; }
+  .lk-item .lk-t a { color: var(--navy); }
+  .lk-item .lk-u { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lk-item .lk-del { padding: 4px 10px; font-size: 12.5px; background: #fdecec; color: #b42318; flex: none; }
+  .lk-thumbs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .lk-thumbs a, .lk-shots .shot { display: block; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #eef5fc; position: relative; }
+  .lk-thumbs img, .lk-shots img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .lk-thumbs .noimg { display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--muted); height: 100%; text-align: center; }
+  .lk-form { border-top: 1px dashed #b8d6f3; margin-top: 8px; padding-top: 12px; }
+  .lk-shots { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .lk-shots .shot button { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; padding: 0; border-radius: 50%; background: #10284acc; color: #fff; font-size: 12px; line-height: 22px; }
+  .lk-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .lk-drop { outline: 2px dashed #5bb8ff; outline-offset: 4px; border-radius: 10px; }
+  .lk-day { font-size: 13px; font-weight: 600; color: #3f6a9e; margin: 12px 0 2px; }
   .list .item { padding: 9px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
   .list .item:first-child { border-top: 0; }
   .list .meta { color: var(--muted); font-size: 13px; }
@@ -320,6 +338,25 @@
             <button type="button" class="small ghost" id="ed-reset">คืนค่าเริ่มต้น</button>
           </div>
         </div>
+      </div>
+      <div class="card" id="lk-card">
+        <div class="card-head">
+          <h2>Link a day <small class="muted" id="lk-count"></small></h2>
+          <button type="button" class="small ghost" id="lk-hist-btn">ดูย้อนหลัง</button>
+        </div>
+        <div id="lk-list"><p class="muted" style="margin:0">วันนี้ยังไม่ได้บันทึกคลิป</p></div>
+        <div class="lk-form" id="lk-form">
+          <label class="f"><span>ลิงก์คลิป</span><input id="lk-url" type="url" inputmode="url" placeholder="วางลิงก์ YouTube / Facebook / LINE" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+          <label class="f" style="margin-top:8px"><span>หัวข้อที่ฟัง</span><input id="lk-title" maxlength="200" placeholder="ลิงก์ YouTube เว้นว่างได้ แอปดึงชื่อคลิปให้"></label>
+          <div class="lk-shots" id="lk-shots"></div>
+          <div class="lk-btns">
+            <label class="filebtn">+ รูปแคปหน้าคลิป<input type="file" id="lk-file" accept="image/*" multiple></label>
+            <button type="button" class="small ghost" id="lk-cap" style="display:none">แคปจากหน้าจอคอม</button>
+          </div>
+          <p class="muted" id="lk-hint" style="margin:8px 0 10px">มือถือ: แคปหน้าจอคลิปแล้วกดเลือกรูป · คอม: แคปแล้วกด Ctrl+V วางได้เลย (สูงสุด 4 รูปต่อคลิป)</p>
+          <button type="button" class="small" id="lk-save" style="background:var(--blue);color:#fff;width:100%;padding:11px">บันทึก Link a day</button>
+        </div>
+        <div id="lk-hist" style="display:none"></div>
       </div>
       <div class="card">
         <div class="card-head">
@@ -954,6 +991,184 @@
     $('e-form-card').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(function () { $('e-text').focus(); }, 350);
   });
 
+  // ---------- Link a day ----------
+  var LK_MAX = 4;
+  state.lkImgs = []; state.lkLinks = []; state.lkHist = false;
+  function driveView(id) { return 'https://drive.google.com/file/d/' + encodeURIComponent(id) + '/view'; }
+  function safeUrl(u) { return /^https?:\/\//i.test(u || '') ? u : ''; }
+  function isYouTube(u) { return /^https?:\/\/([a-z0-9-]+\.)*(youtube\.com|youtu\.be)\//i.test(u || ''); }
+  /** ย่อรูปจาก dataURL: ด้านยาวสุด size px */
+  function shrink(src, size, q) {
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, size / Math.max(img.width, img.height));
+        var c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL('image/jpeg', q));
+      };
+      img.onerror = function () { rej(new Error('เปิดรูปนี้ไม่ได้')); };
+      img.src = src;
+    });
+  }
+  function fileToUrl(file) {
+    return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { rej(new Error('อ่านไฟล์ไม่ได้')); }; fr.readAsDataURL(file); });
+  }
+  function addShot(src) {
+    if (state.lkImgs.length >= LK_MAX) { toast('ใส่ได้สูงสุด ' + LK_MAX + ' รูปต่อคลิป'); return Promise.resolve(); }
+    var item = { full: '', thumb: '' }; state.lkImgs.push(item);
+    return shrink(src, 1600, 0.82).then(function (full) {
+      item.full = full;
+      return shrink(full, 320, 0.62).then(function (t) { return t.length > 40000 ? shrink(full, 220, 0.5) : t; });
+    }).then(function (t) { item.thumb = t; renderShots(); })
+      .catch(function (e) { state.lkImgs.splice(state.lkImgs.indexOf(item), 1); renderShots(); toast(e.message); });
+  }
+  function renderShots() {
+    var box = $('lk-shots'); box.innerHTML = '';
+    state.lkImgs.forEach(function (it, i) {
+      var d = document.createElement('div'); d.className = 'shot';
+      d.innerHTML = it.thumb ? '<img alt="รูปแคปที่ ' + (i + 1) + '" src="' + it.thumb + '"><button type="button" aria-label="เอารูปออก">✕</button>' : '<div class="noimg">กำลังย่อ…</div>';
+      var b = d.querySelector('button');
+      if (b) b.addEventListener('click', function () { state.lkImgs.splice(i, 1); renderShots(); });
+      box.appendChild(d);
+    });
+  }
+  function linkItem(x, canDel) {
+    var u = safeUrl(x.url), title = x.title || (u ? 'คลิปไม่มีหัวข้อ' : 'รูปแคป');
+    var th = (x.files || []).map(function (fid, i) {
+      var t = (x.thumbs || [])[i];
+      return '<a href="' + driveView(fid) + '" target="_blank" rel="noopener" title="เปิดรูปเต็มใน Google Drive">' +
+        (t ? '<img alt="" loading="lazy" src="' + esc(t) + '">' : '<span class="noimg">เปิดรูป</span>') + '</a>';
+    }).join('');
+    return '<div class="lk-item"><div class="lk-body"><div class="lk-t">' +
+      (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(title) + '</a>' : esc(title)) + '</div>' +
+      (u ? '<div class="lk-u">' + esc(u.replace(/^https?:\/\/(www\.)?/i, '')) + '</div>' : '') +
+      (x.at ? '<div class="lk-u">บันทึก ' + esc(x.at) + ' น.</div>' : '') +
+      (th ? '<div class="lk-thumbs">' + th + '</div>' : '') + '</div>' +
+      (canDel ? '<button type="button" class="lk-del" data-id="' + esc(x.id) + '">ลบ</button>' : '') + '</div>';
+  }
+  function renderLinks(list) {
+    state.lkLinks = list || [];
+    $('lk-count').textContent = state.lkLinks.length ? '· ' + state.lkLinks.length + ' คลิป' : '';
+    $('lk-list').innerHTML = state.lkLinks.length ? state.lkLinks.map(function (x) { return linkItem(x, true); }).join('')
+      : '<p class="muted" style="margin:0">' + (state.date === bangkokToday() ? 'วันนี้' : 'วันนี้ (' + thaiDate(state.date) + ')') + 'ยังไม่ได้บันทึกคลิป</p>';
+  }
+  function linkTaskKey() {
+    var t = state.tasks.filter(function (t) { return t.key === 'link'; })[0] ||
+      state.tasks.filter(function (t) { return /link\s*a\s*day/i.test(t.text); })[0];
+    return t ? t.key : '';
+  }
+  function saveLink() {
+    var url = $('lk-url').value.trim(), title = $('lk-title').value.trim();
+    if (state.lkImgs.some(function (i) { return !i.thumb; })) { toast('รอย่อรูปสักครู่'); return; }
+    if (!url && !title && !state.lkImgs.length) { toast('ใส่ลิงก์ หัวข้อ หรือรูปแคปก่อน'); $('lk-url').focus(); return; }
+    if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+    var btn = $('lk-save'), date = state.date;
+    btn.disabled = true; btn.textContent = state.lkImgs.length ? 'กำลังอัปโหลดรูป…' : 'กำลังบันทึก…';
+    api({ action: 'addLink', date: date, url: url, title: title, imgs: state.lkImgs.map(function (i) { return { full: i.full, thumb: i.thumb }; }) })
+      .then(function (j) {
+        $('lk-url').value = ''; $('lk-title').value = ''; state.lkImgs = []; renderShots();
+        if (date !== state.date) { toast('บันทึก Link a day ของ' + thaiDate(date) + 'แล้ว'); return; }
+        renderLinks(j.links);
+        var k = linkTaskKey();
+        if (k && !state.checked[k]) {
+          state.checked[k] = true; state.touched[k] = true; renderTasks();
+          return saveDay($('save'), 'บันทึกลง Google Sheet', 'บันทึก Link a day และติ๊กเช็กลิสต์ให้แล้ว');
+        }
+        toast('บันทึก Link a day แล้ว');
+      })
+      .catch(function (e) {
+        if (/ไม่รู้จักคำสั่ง/.test(e.message)) e = new Error('หลังบ้านยังเป็นเวอร์ชันเก่า (อัปเดต Code.gs v5 แล้ว Deploy New version)');
+        toast(e.message);
+      })
+      .then(function () { btn.disabled = false; btn.textContent = 'บันทึก Link a day'; });
+  }
+  function loadLinkHistory() {
+    var box = $('lk-hist');
+    box.innerHTML = '<p class="muted">กำลังโหลด…</p>';
+    api({ action: 'linkHistory', n: 30 }).then(function (j) {
+      if (!j.links.length) { box.innerHTML = '<p class="muted">ยังไม่มีบันทึก</p>'; return; }
+      var html = '', cur = '';
+      j.links.forEach(function (x) {
+        if (x.date !== cur) { cur = x.date; html += '<div class="lk-day">' + esc(thaiDate(x.date)) + '</div>'; }
+        html += linkItem(x, false);
+      });
+      box.innerHTML = '<p class="muted" style="margin:10px 0 0">30 คลิปล่าสุด · ทั้งหมดอยู่ในชีต "Link a day"</p>' + html;
+    }).catch(function (e) { box.innerHTML = ''; toast(e.message); });
+  }
+  $('lk-save').addEventListener('click', saveLink);
+  $('lk-file').addEventListener('change', function (e) {
+    var files = Array.prototype.slice.call(e.target.files || []);
+    e.target.value = '';
+    files.reduce(function (p, f) { return p.then(function () { return fileToUrl(f).then(addShot); }); }, Promise.resolve())
+      .catch(function (er) { toast(er.message); });
+  });
+  // คอม: Ctrl+V วางรูปที่แคปไว้ (ทำงานเมื่ออยู่หน้าวันนี้)
+  document.addEventListener('paste', function (e) {
+    if (!$('v-today').classList.contains('on') || !e.clipboardData) return;
+    var imgs = Array.prototype.filter.call(e.clipboardData.items || [], function (it) { return it.kind === 'file' && /^image\//.test(it.type); });
+    if (!imgs.length) return;
+    e.preventDefault();
+    imgs.reduce(function (p, it) { return p.then(function () { return fileToUrl(it.getAsFile()).then(addShot); }); }, Promise.resolve())
+      .then(function () { toast('วางรูปแล้ว'); $('lk-card').scrollIntoView({ behavior: 'smooth', block: 'center' }); })
+      .catch(function (er) { toast(er.message); });
+  });
+  // ลากไฟล์รูปมาวางในการ์ด
+  ['dragover', 'dragenter'].forEach(function (ev) { $('lk-card').addEventListener(ev, function (e) { e.preventDefault(); $('lk-card').classList.add('lk-drop'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { $('lk-card').addEventListener(ev, function () { $('lk-card').classList.remove('lk-drop'); }); });
+  $('lk-card').addEventListener('drop', function (e) {
+    e.preventDefault();
+    var files = Array.prototype.filter.call((e.dataTransfer && e.dataTransfer.files) || [], function (f) { return /^image\//.test(f.type); });
+    files.reduce(function (p, f) { return p.then(function () { return fileToUrl(f).then(addShot); }); }, Promise.resolve());
+  });
+  // คอม: แคปหน้าต่าง/แท็บที่เปิดคลิปอยู่ได้จากในแอป
+  var canCapture = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  if (canCapture) {
+    $('lk-cap').style.display = '';
+    $('lk-hint').textContent = 'กด "แคปจากหน้าจอคอม" แล้วเลือกแท็บหรือหน้าต่างที่เปิดคลิปอยู่ หรือแคปเองแล้วกด Ctrl+V วาง (สูงสุด 4 รูปต่อคลิป)';
+  }
+  $('lk-cap').addEventListener('click', function () {
+    navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then(function (stream) {
+      var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream;
+      var stop = function () { stream.getTracks().forEach(function (t) { t.stop(); }); };
+      return v.play().then(function () { return new Promise(function (r) { setTimeout(r, 500); }); }).then(function () {
+        var c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+        c.getContext('2d').drawImage(v, 0, 0); stop();
+        return addShot(c.toDataURL('image/jpeg', 0.9));
+      }, function (e) { stop(); throw e; });
+    }).then(function () { if (state.lkImgs.length) toast('แคปแล้ว'); }).catch(function (e) {
+      if (e && e.name === 'NotAllowedError') return; // ผู้ใช้กดยกเลิก
+      toast('แคปหน้าจอไม่ได้: ' + (e && e.message || e));
+    });
+  });
+  // ใส่ลิงก์ YouTube แล้วดึงชื่อคลิปมาใส่หัวข้อให้เอง
+  var lkTitleSeq = 0;
+  function fetchTitle() {
+    var u = $('lk-url').value.trim();
+    if (!isYouTube(u) || $('lk-title').value.trim() || !cfg().url) return;
+    var seq = ++lkTitleSeq;
+    $('lk-title').placeholder = 'กำลังดึงชื่อคลิป…';
+    api({ action: 'clipTitle', url: u }).then(function (j) {
+      if (seq === lkTitleSeq && j.title && !$('lk-title').value.trim() && $('lk-url').value.trim() === u) $('lk-title').value = j.title;
+    }).catch(function () { }).then(function () { $('lk-title').placeholder = 'ลิงก์ YouTube เว้นว่างได้ แอปดึงชื่อคลิปให้'; });
+  }
+  $('lk-url').addEventListener('change', fetchTitle);
+  $('lk-url').addEventListener('paste', function () { setTimeout(fetchTitle, 50); });
+  $('lk-list').addEventListener('click', function (e) {
+    var b = e.target.closest('.lk-del'); if (!b) return;
+    var x = state.lkLinks.filter(function (l) { return l.id === b.dataset.id; })[0];
+    if (!window.confirm('ลบ "' + ((x && (x.title || x.url)) || 'รายการนี้') + '" ?' + (x && x.files.length ? '\n(รูปแคปจะย้ายไปถังขยะ Google Drive กู้คืนได้ 30 วัน)' : ''))) return;
+    b.disabled = true;
+    api({ action: 'deleteLink', id: b.dataset.id }).then(function (j) { renderLinks(j.links); toast('ลบแล้ว'); if (state.lkHist) loadLinkHistory(); })
+      .catch(function (er) { b.disabled = false; toast(er.message); });
+  });
+  $('lk-hist-btn').addEventListener('click', function () {
+    state.lkHist = !state.lkHist;
+    $('lk-hist').style.display = state.lkHist ? '' : 'none';
+    $('lk-hist-btn').textContent = state.lkHist ? 'ซ่อนย้อนหลัง' : 'ดูย้อนหลัง';
+    if (state.lkHist) loadLinkHistory();
+  });
+
   function load() {
     $('date').value = state.date;
     $('today-label').textContent = thaiDate(state.date);
@@ -963,13 +1178,13 @@
     document.querySelectorAll('[data-num]').forEach(function (i) { i.value = ''; }); $('note').value = '';
     state.checked = {};
     state.tasks = defaultTasks(state.date);
-    renderTasks();
+    renderTasks(); renderLinks([]);
     if (!cfg().url) { show('v-settings'); return; }
     $('saved-at').textContent = 'กำลังโหลดจาก Google Sheet…';
     api({ action: 'load', date: state.date }).then(function (j) {
       if (seq !== state.loadSeq) return; // ผู้ใช้เปลี่ยนวันไปแล้ว
       state.tasks = (j.tasks && j.tasks.length) ? j.tasks : defaultTasks(state.date);
-      fillDay(j.day); renderProspects(j.prospects); renderEvents(j.events); renderGoal(j.goal); syncProfile(j.profile);
+      fillDay(j.day); renderProspects(j.prospects); renderEvents(j.events); renderGoal(j.goal); syncProfile(j.profile); renderLinks(j.links || []);
       $('stat-streak').textContent = j.streak ? 'ทำได้ดีติดกัน ' + j.streak + ' วัน' : '';
       $('saved-at').textContent = '';
       if ($('v-dash').classList.contains('on')) loadDash();
